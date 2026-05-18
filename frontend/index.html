@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TawasolPay — AI Cyber Risk Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: #F8F9FA;
+    color: #1a1a2e;
+    min-height: 100vh;
+    line-height: 1.6;
+    font-size: 14px;
+  }
+
+  /* ── Header ── */
+  header {
+    background: #FFFFFF;
+    border-bottom: 1px solid #E5E7EB;
+    padding: 0 2rem;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 600; font-size: 0.95rem; color: #111827;
+    letter-spacing: -0.01em;
+  }
+  .logo-icon {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: linear-gradient(135deg, #6366F1, #4F46E5);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 0.8rem; font-weight: 700;
+  }
+  .logo-sep { color: #D1D5DB; font-weight: 300; }
+  .header-meta { display: flex; align-items: center; gap: 10px; }
+  .status-pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 12px;
+    border: 1px solid #E5E7EB;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    color: #6B7280;
+    background: #F9FAFB;
+    font-weight: 500;
+  }
+  .status-pill.live { border-color: #D1FAE5; background: #ECFDF5; color: #065F46; }
+  .status-pill.warn { border-color: #FEF3C7; background: #FFFBEB; color: #92400E; }
+  .status-pill.error-state { border-color: #FEE2E2; background: #FEF2F2; color: #991B1B; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #9CA3AF; }
+  .dot.green { background: #10B981; }
+  .dot.yellow { background: #F59E0B; }
+  .dot.red { background: #EF4444; }
+
+  /* ── Page wrapper ── */
+  .page { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+
+  /* ── Page title ── */
+  .page-header { margin-bottom: 1.5rem; }
+  .page-title {
+    font-size: 1.5rem; font-weight: 700; color: #111827;
+    letter-spacing: -0.02em; margin-bottom: 0.25rem;
+  }
+  .page-sub { font-size: 0.875rem; color: #6B7280; }
+
+  /* ── Alert banner ── */
+  .alert-banner {
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    border-left: 4px solid #EF4444;
+    border-radius: 8px;
+    padding: 0.875rem 1rem;
+    display: flex; align-items: flex-start; gap: 10px;
+    margin-bottom: 1.5rem;
+    font-size: 0.82rem; color: #7F1D1D;
+  }
+  .alert-banner strong { font-weight: 600; display: block; margin-bottom: 2px; color: #991B1B; }
+  .alert-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── Run button area ── */
+  .run-section {
+    display: flex; align-items: center; gap: 1rem;
+    margin-bottom: 1.5rem;
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .btn-run {
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding: 0.625rem 1.5rem;
+    background: #4F46E5;
+    border: none;
+    color: white;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+    display: flex; align-items: center; gap: 8px;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(79,70,229,0.3);
+  }
+  .btn-run:hover { background: #4338CA; box-shadow: 0 4px 12px rgba(79,70,229,0.35); }
+  .btn-run:active { transform: translateY(1px); }
+  .btn-run:disabled { background: #C7D2FE; cursor: not-allowed; box-shadow: none; }
+
+  /* ── Progress bar ── */
+  .loading-bar-wrap { flex: 1; display: none; }
+  .loading-bar-wrap.active { display: block; }
+  .loading-label {
+    font-size: 0.75rem; color: #6B7280;
+    margin-bottom: 6px;
+    display: flex; justify-content: space-between;
+    font-weight: 500;
+  }
+  .loading-bar {
+    height: 4px; background: #E5E7EB;
+    border-radius: 999px; overflow: hidden;
+  }
+  .loading-bar-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #6366F1, #4F46E5);
+    border-radius: 999px;
+    transition: width 0.4s ease;
+  }
+  .loading-steps { font-size: 0.72rem; color: #9CA3AF; margin-top: 5px; }
+
+  /* ── Meta stats bar ── */
+  .meta-bar {
+    display: none;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .meta-bar.visible { display: grid; }
+  .meta-cell {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    padding: 1rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .meta-label {
+    font-size: 0.7rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    color: #9CA3AF; margin-bottom: 6px;
+  }
+  .meta-val { font-size: 1.25rem; font-weight: 700; color: #111827; }
+  .meta-val.accent { color: #4F46E5; }
+  .meta-val.ok { color: #059669; }
+
+  /* ── Section header ── */
+  .section-header {
+    font-size: 0.72rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    color: #9CA3AF;
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 1rem;
+  }
+  .section-header::after {
+    content: ''; flex: 1; height: 1px; background: #E5E7EB;
+  }
+
+  /* ── Risk cards ── */
+  .risk-card {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    margin-bottom: 0.875rem;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    transition: box-shadow 0.15s, border-color 0.15s;
+  }
+  .risk-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .risk-card.ransomware { border-left: 4px solid #EF4444; }
+
+  /* Card header row */
+  .card-head {
+    display: grid;
+    grid-template-columns: 52px 1fr auto;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+    gap: 1rem;
+    user-select: none;
+  }
+  .card-head:hover { background: #F9FAFB; }
+
+  .rank-badge {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    background: #EEF2FF;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .risk-card.ransomware .rank-badge { background: #FEF2F2; }
+  .rank-num {
+    font-size: 1.1rem; font-weight: 700;
+    color: #4F46E5; line-height: 1;
+  }
+  .risk-card.ransomware .rank-num { color: #EF4444; }
+  .rank-label { font-size: 0.48rem; color: #9CA3AF; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 1px; }
+
+  .card-head-center { min-width: 0; }
+  .vuln-name {
+    font-size: 0.9rem; font-weight: 600; color: #111827;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-bottom: 5px;
+  }
+  .card-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .chip {
+    font-size: 0.65rem; font-weight: 600;
+    padding: 2px 8px; border-radius: 4px;
+    letter-spacing: 0.02em; white-space: nowrap;
+  }
+  .chip-cve  { background: #EEF2FF; color: #4338CA; border: 1px solid #C7D2FE; }
+  .chip-rw   { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+  .chip-kev  { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+  .chip-inet { background: #F0FDF4; color: #15803D; border: 1px solid #BBF7D0; }
+  .chip-edr  { background: #FFF7ED; color: #C2410C; border: 1px solid #FDBA74; }
+  .chip-svc  { background: #F9FAFB; color: #374151; border: 1px solid #E5E7EB; }
+
+  .asset-row { font-size: 0.78rem; color: #9CA3AF; margin-top: 5px; }
+
+  .card-head-right {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+    min-width: 90px; flex-shrink: 0;
+  }
+  .score-val { font-size: 1.3rem; font-weight: 700; color: #111827; line-height: 1; }
+  .score-label { font-size: 0.6rem; color: #9CA3AF; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+  .cvss-row { font-size: 0.72rem; color: #6B7280; }
+  .cvss-row span { color: #D97706; font-weight: 600; }
+  .expand-icon { color: #9CA3AF; font-size: 0.65rem; transition: transform 0.2s; margin-top: 2px; }
+  .expand-icon.open { transform: rotate(180deg); }
+
+  /* ── Card body ── */
+  .card-summary {
+    padding: 0 1.25rem 1.25rem;
+    border-top: 1px solid #F3F4F6;
+  }
+  .summary-label {
+    font-size: 0.68rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    color: #9CA3AF;
+    padding: 0.875rem 0 0.5rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .llm-badge {
+    font-size: 0.6rem; font-weight: 600;
+    padding: 2px 7px; border-radius: 4px;
+    background: #EEF2FF; color: #4338CA; border: 1px solid #C7D2FE;
+  }
+  .summary-text {
+    font-size: 0.875rem; line-height: 1.75; color: #374151;
+  }
+
+  /* NIST control block */
+  .nist-row {
+    margin-top: 1rem;
+    padding: 0.875rem 1rem;
+    background: #F8F9FA;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+  }
+  .nist-ctrl-id {
+    font-size: 0.75rem; font-weight: 600;
+    color: #4F46E5; margin-bottom: 4px;
+  }
+  .nist-ctrl-text {
+    font-size: 0.8rem; color: #6B7280; line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Score breakdown accordion — Streamlit-style expander */
+  .breakdown-toggle {
+    font-family: inherit;
+    font-size: 0.8rem; font-weight: 500;
+    color: #4B5563;
+    background: transparent; border: none;
+    cursor: pointer;
+    margin-top: 1rem;
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 0;
+    transition: color 0.15s;
+  }
+  .breakdown-toggle:hover { color: #4F46E5; }
+  .breakdown-toggle .arrow { font-size: 0.55rem; transition: transform 0.2s; display: inline-block; }
+  .breakdown-toggle.open .arrow { transform: rotate(90deg); }
+
+  .breakdown-body {
+    display: none;
+    margin-top: 0.5rem;
+    padding: 1rem;
+    background: #F9FAFB;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+  }
+  .breakdown-body.open { display: block; }
+
+  .breakdown-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px 20px; margin-bottom: 1rem;
+  }
+  .bd-cell { font-size: 0.8rem; }
+  .bd-label {
+    font-size: 0.65rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    color: #9CA3AF; margin-bottom: 2px;
+  }
+  .bd-val { color: #374151; font-weight: 500; }
+  .bd-val.alert { color: #B91C1C; font-weight: 600; }
+  .bd-val.ok   { color: #059669; font-weight: 600; }
+  .bd-val.warn { color: #B45309; font-weight: 600; }
+
+  .score-breakdown-title {
+    font-size: 0.68rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    color: #9CA3AF;
+    margin-bottom: 8px; margin-top: 12px;
+    border-top: 1px solid #E5E7EB; padding-top: 12px;
+  }
+  .evidence-list { list-style: none; }
+  .evidence-list li {
+    font-size: 0.78rem; color: #6B7280;
+    padding: 4px 0;
+    border-bottom: 1px solid #F3F4F6;
+    display: flex; align-items: center; gap: 6px;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+  }
+  .evidence-list li::before { content: '›'; color: #9CA3AF; font-size: 0.9rem; }
+  .ev-positive { color: #B45309 !important; }
+  .ev-negative { color: #9CA3AF !important; }
+
+  /* ── Error box ── */
+  .error-box { display: none; margin-bottom: 1rem; }
+  .error-box.visible { display: block; }
+  .error-inner {
+    background: #FEF2F2; border: 1px solid #FECACA;
+    border-left: 4px solid #EF4444;
+    border-radius: 8px; padding: 1rem 1.25rem;
+    font-size: 0.82rem; color: #7F1D1D;
+  }
+  .error-inner strong { display: block; margin-bottom: 4px; font-weight: 600; color: #991B1B; }
+
+  /* ── Noise section ── */
+  .noise-section { display: none; margin-top: 0.5rem; }
+  .noise-section.visible { display: block; }
+  .noise-card {
+    background: #FFFBEB; border: 1px solid #FDE68A;
+    border-radius: 8px; padding: 1rem 1.25rem;
+    font-size: 0.82rem; color: #78350F;
+  }
+  .noise-card strong { display: block; font-weight: 600; margin-bottom: 4px; color: #92400E; }
+
+  /* ── Footer ── */
+  footer {
+    border-top: 1px solid #E5E7EB;
+    margin-top: 2rem; padding-top: 1.5rem;
+    font-size: 0.72rem; color: #9CA3AF;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .page { padding: 1rem; }
+    .meta-bar.visible { grid-template-columns: 1fr 1fr; }
+    .breakdown-grid { grid-template-columns: 1fr; }
+    .card-head { grid-template-columns: 44px 1fr; }
+    .card-head-right { display: none; }
+    .run-section { flex-direction: column; align-items: stretch; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">TP</div>
+    TawasolPay
+    <span class="logo-sep">/</span>
+    AI Cyber Risk Assistant
+  </div>
+  <div class="header-meta">
+    <div id="llmPill" class="status-pill">
+      <span class="dot"></span> LLM: OFFLINE
+    </div>
+    <div class="status-pill" id="systemPill">
+      <span class="dot"></span> READY
+    </div>
+  </div>
+</header>
+
+<!-- ── Page ── -->
+<div class="page">
+
+  <!-- Page title -->
+  <div class="page-header">
+    <h1 class="page-title">Top-5 Risk Prioritisation</h1>
+    <p class="page-sub">SSVC-aligned context-aware ranking — joins asset inventory, vulnerability data, threat intelligence, and NIST SP 800-53 controls. Not CVSS-only.</p>
+  </div>
+
+  <!-- MDR advisory banner -->
+  <div class="alert-banner">
+    <span class="alert-icon">⚠️</span>
+    <div>
+      <strong>MDR ADVISORY ACTIVE — 3 ransomware-associated campaigns targeting GCC fintech</strong>
+      CrimsonJackal (Fortinet VPN · Gateway Breaker) &nbsp;·&nbsp; IronVeil (CitrixBleed) &nbsp;·&nbsp; SilentForge (Build Chain Theft). Active victims confirmed in UAE this week.
+    </div>
+  </div>
+
+  <!-- Run button -->
+  <div class="run-section">
+    <button class="btn-run" id="runBtn" onclick="runAnalysis()">
+      ▶&nbsp; Run Risk Analysis
+    </button>
+    <div class="loading-bar-wrap" id="loadingWrap">
+      <div class="loading-label">
+        <span id="loadingStep">Initialising pipeline…</span>
+        <span id="loadingPct">0%</span>
+      </div>
+      <div class="loading-bar"><div class="loading-bar-fill" id="loadingFill"></div></div>
+      <div class="loading-steps" id="loadingDetail">Loading vulnerability data…</div>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="error-box" id="errorBox">
+    <div class="error-inner">
+      <strong>Pipeline Error</strong>
+      <span id="errorMsg"></span>
+    </div>
+  </div>
+
+  <!-- Meta stats -->
+  <div class="meta-bar" id="metaBar">
+    <div class="meta-cell">
+      <div class="meta-label">Vulns Scored</div>
+      <div class="meta-val accent" id="mVulns">—</div>
+    </div>
+    <div class="meta-cell">
+      <div class="meta-label">KEV Source</div>
+      <div class="meta-val ok" id="mKev">—</div>
+    </div>
+    <div class="meta-cell">
+      <div class="meta-label">MDR Matches</div>
+      <div class="meta-val" id="mMdr">—</div>
+    </div>
+    <div class="meta-cell">
+      <div class="meta-label">TI Noise Filtered</div>
+      <div class="meta-val" id="mNoise">—</div>
+    </div>
+  </div>
+
+  <!-- Risk cards -->
+  <section id="risksSection">
+    <div class="section-header" id="sectionHdr" style="display:none">
+      Top 5 Risks — Ranked by Composite SSVC Score
+    </div>
+    <div id="riskCards"></div>
+  </section>
+
+  <!-- Noise note -->
+  <section class="noise-section" id="noiseSection">
+    <div class="noise-card" id="noiseCard"></div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <span>TawasolPay AI Cyber Risk Assistant · SSVC + NIST 800-53 RAG + LLM Synthesis</span>
+    <span id="footerTime"></span>
+  </footer>
+</div>
+
+<script>
+// ── Loading simulation ─────────────────────────────────────────────────────
+const STEPS = [
+  [10, "Loading master vulnerability dataframe…",  "Joining assets.csv × vulnerabilities.csv × threat_intelligence.csv"],
+  [25, "Enriching with CISA KEV catalog…",          "Downloading known_exploited_vulnerabilities.json from CISA GitHub"],
+  [40, "Parsing MDR threat advisory…",              "Regex extraction: actor names, CVE IDs, ransomware flags, regions"],
+  [55, "Running SSVC-aligned scoring engine…",      "Scoring 114 vulnerability-asset pairs across 4 signal tiers"],
+  [70, "Building NIST 800-53 ChromaDB index…",      "Embedding 1,189 controls + 6 threat report chunks (all-MiniLM-L6-v2)"],
+  [85, "Querying RAG for NIST controls…",           "Semantic search: top control per risk entry with query expansion"],
+  [95, "LLM synthesis via Groq Llama-3.3-70b…",    "Generating CISO-grade summaries — enforcing no hallucination policy"],
+  [100,"Analysis complete.",                         "Rendering top-5 risk cards…"],
+];
+let stepIdx = 0, fakeTimer = null;
+function startFakeProgress() { stepIdx = 0; advanceStep(); }
+function advanceStep() {
+  if (stepIdx >= STEPS.length) return;
+  const [pct, label, detail] = STEPS[stepIdx];
+  document.getElementById('loadingFill').style.width = pct + '%';
+  document.getElementById('loadingPct').textContent = pct + '%';
+  document.getElementById('loadingStep').textContent = label;
+  document.getElementById('loadingDetail').textContent = detail;
+  stepIdx++;
+  if (stepIdx < STEPS.length) fakeTimer = setTimeout(advanceStep, 2800);
+}
+function stopFakeProgress() {
+  if (fakeTimer) clearTimeout(fakeTimer);
+  document.getElementById('loadingFill').style.width = '100%';
+  document.getElementById('loadingPct').textContent = '100%';
+}
+
+// ── Chips ─────────────────────────────────────────────────────────────────
+function chipHtml(label, cls) { return `<span class="chip ${cls}">${label}</span>`; }
+
+// ── Render card ───────────────────────────────────────────────────────────
+function renderCard(r, llmUsed) {
+  const rw = r.ransomware, kev = r.kev_match, inet = r.internet, edrMiss = r.edr_missing;
+  const isLlm = !!r.llm_summary;
+  const summary = r.llm_summary || r.summary || '';
+
+  const chips = [
+    chipHtml(r.cve, 'chip-cve'),
+    rw      ? chipHtml('⚠ Ransomware', 'chip-rw')  : '',
+    kev     ? chipHtml('CISA KEV',     'chip-kev')  : '',
+    inet    ? chipHtml('Internet',     'chip-inet') : '',
+    edrMiss ? chipHtml('No EDR',       'chip-edr')  : '',
+    chipHtml(r.business_svc, 'chip-svc'),
+  ].filter(Boolean).join('');
+
+  const evidenceItems = (r.evidence || []).map(ev => {
+    const cls = ev.startsWith('+') ? 'ev-positive' : ev.startsWith('-') ? 'ev-negative' : '';
+    return `<li class="${cls}">${ev}</li>`;
+  }).join('');
+
+  const llmBadge = isLlm
+    ? `<span class="llm-badge">${(llmUsed || 'LLM').toUpperCase()}</span>`
+    : `<span class="llm-badge" style="background:#F9FAFB;color:#9CA3AF;border-color:#E5E7EB">Template</span>`;
+
+  return `
+<div class="risk-card${rw ? ' ransomware' : ''}">
+  <div class="card-head" onclick="toggleSummary(this)">
+    <div class="rank-badge">
+      <div class="rank-num">${r.rank}</div>
+      <div class="rank-label">Risk</div>
+    </div>
+    <div class="card-head-center">
+      <div class="vuln-name">${r.vuln_name}</div>
+      <div class="card-chips">${chips}</div>
+      <div class="asset-row">${r.asset} &nbsp;·&nbsp; ${r.vendor || r.component || ''}</div>
+    </div>
+    <div class="card-head-right">
+      <div class="score-val">${r.risk_score.toFixed(1)}</div>
+      <div class="score-label">SSVC Score</div>
+      <div class="cvss-row">CVSS <span>${r.cvss}</span></div>
+      <div class="expand-icon" id="icon-${r.rank}">▼</div>
+    </div>
+  </div>
+
+  <div class="card-summary" id="summary-${r.rank}" style="display:none">
+    <div class="summary-label">Executive Summary ${llmBadge}</div>
+    <p class="summary-text">${summary}</p>
+
+    <div class="nist-row">
+      <div class="nist-ctrl-id">NIST SP 800-53 — ${r.nist_control} &nbsp;·&nbsp; ${r.nist_name}</div>
+      <div class="nist-ctrl-text">${r.nist_text || ''}</div>
+    </div>
+
+    <button class="breakdown-toggle" id="bdBtn-${r.rank}"
+            onclick="toggleBreakdown(${r.rank}); event.stopPropagation()">
+      <span class="arrow">▶</span>&nbsp; View Score Breakdown (deterministic math)
+    </button>
+    <div class="breakdown-body" id="bd-${r.rank}">
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <div class="bd-label">Threat Actor</div>
+          <div class="bd-val warn">${r.threat_actor}</div>
+        </div>
+        <div class="bd-cell">
+          <div class="bd-label">Campaign</div>
+          <div class="bd-val">${r.campaign}</div>
+        </div>
+        <div class="bd-cell">
+          <div class="bd-label">Revenue Impact</div>
+          <div class="bd-val${r.revenue==='Critical'?' alert':''}">${r.revenue}</div>
+        </div>
+        <div class="bd-cell">
+          <div class="bd-label">Compliance Scope</div>
+          <div class="bd-val">${r.compliance || 'None'}</div>
+        </div>
+        <div class="bd-cell">
+          <div class="bd-label">Internet Exposed</div>
+          <div class="bd-val${inet?' alert':' ok'}">${inet ? 'Yes — Internet Facing' : 'Internal only'}</div>
+        </div>
+        <div class="bd-cell">
+          <div class="bd-label">EDR Status</div>
+          <div class="bd-val${edrMiss?' alert':' ok'}">${edrMiss ? 'Missing ⚠' : 'Installed'}</div>
+        </div>
+        <div class="bd-cell">
+          <div class="bd-label">CISA KEV</div>
+          <div class="bd-val${kev?' warn':''}">${kev ? 'Confirmed ✓' : 'Not in KEV'}</div>
+        </div>
+        <div class="bd-cell">
+          <div class="bd-label">Ransomware</div>
+          <div class="bd-val${rw?' alert':''}">${rw ? 'Yes — active campaign' : 'No'}</div>
+        </div>
+      </div>
+      <div class="score-breakdown-title">SSVC Score Breakdown — not modifiable by LLM</div>
+      <ul class="evidence-list">${evidenceItems}</ul>
+    </div>
+  </div>
+</div>`;
+}
+
+// ── Toggle helpers ─────────────────────────────────────────────────────────
+function toggleSummary(headEl) {
+  const rank = headEl.querySelector('.rank-num').textContent;
+  const body = document.getElementById(`summary-${rank}`);
+  const icon = document.getElementById(`icon-${rank}`);
+  const open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'block';
+  icon.classList.toggle('open', !open);
+}
+function toggleBreakdown(rank) {
+  document.getElementById(`bdBtn-${rank}`).classList.toggle('open');
+  document.getElementById(`bd-${rank}`).classList.toggle('open');
+}
+
+// ── Status pill helpers ────────────────────────────────────────────────────
+function setPill(id, dotCls, text, pillCls) {
+  const el = document.getElementById(id);
+  el.className = 'status-pill' + (pillCls ? ' ' + pillCls : '');
+  el.innerHTML = `<span class="dot ${dotCls}"></span> ${text}`;
+}
+
+// ── Main ───────────────────────────────────────────────────────────────────
+async function runAnalysis() {
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  document.getElementById('loadingWrap').classList.add('active');
+  document.getElementById('errorBox').classList.remove('visible');
+  document.getElementById('riskCards').innerHTML = '';
+  document.getElementById('metaBar').classList.remove('visible');
+  document.getElementById('sectionHdr').style.display = 'none';
+  document.getElementById('noiseSection').classList.remove('visible');
+
+  setPill('systemPill', 'yellow', 'Running…', 'warn');
+  setPill('llmPill', 'yellow', 'LLM: Connecting', 'warn');
+  startFakeProgress();
+
+  try {
+    const res  = await fetch('/analyze', { method: 'POST' });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(err.detail || 'Server error');
+    }
+    const data = await res.json();
+    stopFakeProgress();
+
+    // Meta bar
+    const m = data.meta || {};
+    document.getElementById('mVulns').textContent = m.total_vulns_scored ?? '—';
+    document.getElementById('mKev').textContent   = (m.kev_source ?? '—').toUpperCase();
+    document.getElementById('mMdr').textContent   = m.mdr_matches ?? '—';
+    document.getElementById('mNoise').textContent = m.ti_noise ?? '—';
+    document.getElementById('metaBar').classList.add('visible');
+
+    const llmLabel = (m.llm_used || 'deterministic').toUpperCase();
+    setPill('systemPill', 'green', 'Complete', 'live');
+    setPill('llmPill',    'green', 'LLM: ' + llmLabel, 'live');
+
+    // Cards
+    document.getElementById('sectionHdr').style.display = 'flex';
+    document.getElementById('riskCards').innerHTML = (data.risks || []).map(r => renderCard(r, m.llm_used)).join('');
+
+    // Auto-open card 1
+    const first = document.getElementById('summary-1');
+    if (first) { first.style.display = 'block'; document.getElementById('icon-1').classList.add('open'); }
+
+    // Noise
+    if (m.ti_noise > 0) {
+      document.getElementById('noiseCard').innerHTML =
+        `<strong>Threat Intel Noise — ${m.ti_noise} campaigns filtered</strong>
+        ${m.ti_noise} threat campaign CVEs from the intelligence feed have no matching vulnerability in TawasolPay's current asset inventory. These represent industry-level threat noise and are not included in the risk ranking. This is expected behaviour — not every campaign is actionable in every environment.`;
+      document.getElementById('noiseSection').classList.add('visible');
+    }
+    document.getElementById('footerTime').textContent = 'Last run: ' + new Date().toLocaleTimeString();
+
+  } catch(e) {
+    stopFakeProgress();
+    document.getElementById('errorBox').classList.add('visible');
+    document.getElementById('errorMsg').textContent = e.message;
+    setPill('systemPill', 'red', 'Error', 'error-state');
+    console.error(e);
+  } finally {
+    btn.disabled = false;
+    document.getElementById('loadingWrap').classList.remove('active');
+  }
+}
+
+document.getElementById('footerTime').textContent = 'Loaded ' + new Date().toLocaleString();
+</script>
+</body>
+</html>
