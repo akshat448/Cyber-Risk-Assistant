@@ -30,6 +30,9 @@ from typing import Optional
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.encoders import jsonable_encoder
+from dotenv import load_dotenv
+load_dotenv()
 import uvicorn
 
 # ── Path setup ────────────────────────────────────────────────────────────────
@@ -182,19 +185,25 @@ async def run_analysis():
         for i, s in enumerate(llm_summaries):
             entries[i]["llm_summary"] = s
 
-        return JSONResponse({
-            "status":  "ok",
-            "meta":    {
-                "total_vulns_scored": meta.get("total_vulns_scored", 114),
-                "kev_source":         meta.get("kev_source", "cache"),
-                "mdr_matches":        meta.get("report_cve_matches", 0),
-                "ti_noise":           meta.get("ti_noise_count", 0),
-                "llm_used":           "groq" if os.environ.get("GROQ_API_KEY") else
-                                      "gemini" if os.environ.get("GEMINI_API_KEY") else
-                                      "deterministic",
+        payload = {
+            "status": "ok",
+            "meta": {
+                "total_vulns_scored": int(meta.get("total_vulns_scored", 114)),
+                "kev_source": str(meta.get("kev_source", "cache")),
+                "mdr_matches": int(meta.get("report_cve_matches", 0)),
+                "ti_noise": int(meta.get("ti_noise_count", 0)),
+                "llm_used": (
+                    "groq" if os.environ.get("GROQ_API_KEY")
+                    else "gemini" if os.environ.get("GEMINI_API_KEY")
+                    else "deterministic"
+                ),
             },
             "risks": entries,
-        })
+        }
+                
+        return JSONResponse(
+            content=jsonable_encoder(payload)
+        )
 
     except Exception as e:
         logger.error(traceback.format_exc())
