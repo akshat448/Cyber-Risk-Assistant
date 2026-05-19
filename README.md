@@ -2,7 +2,7 @@
 
 > **Hive Pro AI Internship Assignment** — A working system that ingests TawasolPay's vulnerability data, threat intelligence, and business context to produce a ranked, explainable top-5 risk picture grounded in NIST SP 800-53.
 
-**Live URL:** `https://YOUR_DEPLOYMENT_URL_HERE`
+**Live URL:** `http://api-dms.ccstiet.com:8080/`
 
 ---
 
